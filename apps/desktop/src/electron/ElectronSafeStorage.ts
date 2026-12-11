@@ -65,13 +65,18 @@ export class ElectronSafeStorage extends Context.Service<
   }
 >()("@t3tools/desktop/electron/ElectronSafeStorage") {}
 
-function isEncryptionAvailable(): boolean {
-  if (Electron.safeStorage.isEncryptionAvailable()) {
+export function isEncryptionAvailable(
+  safeStorage: Pick<
+    typeof Electron.safeStorage,
+    "isEncryptionAvailable" | "setUsePlainTextEncryption"
+  >,
+): boolean {
+  if (safeStorage.isEncryptionAvailable()) {
     return true;
   }
 
-  Electron.safeStorage.setUsePlainTextEncryption(true);
-  return Electron.safeStorage.isEncryptionAvailable();
+  safeStorage.setUsePlainTextEncryption(true);
+  return safeStorage.isEncryptionAvailable();
 }
 
 /** @public */
@@ -80,7 +85,7 @@ export const make = Effect.gen(function* () {
 
   return ElectronSafeStorage.of({
     isEncryptionAvailable: Effect.try({
-      try: isEncryptionAvailable,
+      try: () => isEncryptionAvailable(Electron.safeStorage),
       catch: (cause) => new ElectronSafeStorageAvailabilityError({ cause }),
     }),
     encryptString: Effect.fn("ElectronSafeStorage.encryptString")(function (value) {
